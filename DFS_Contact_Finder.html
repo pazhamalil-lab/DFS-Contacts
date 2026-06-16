@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="DFS Contacts" />
+<title>DFS Contact Finder</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f5f5f5; min-height: 100vh; }
+  .app { max-width: 480px; margin: 0 auto; background: #fff; min-height: 100vh; }
+  .header { text-align: center; padding: 1.5rem 1rem 1rem; background: #fff; border-bottom: 1px solid #e8e8e8; }
+  .header-logo { width: 56px; height: 56px; border-radius: 50%; background: #0F6E56; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; }
+  .header-logo i { color: #E1F5EE; font-size: 28px; }
+  .title { font-size: 17px; font-weight: 600; color: #111; line-height: 1.35; }
+  .subtitle { font-size: 12px; color: #888; margin-top: 3px; }
+  .tabs { display: flex; border-bottom: 1px solid #e8e8e8; background: #fff; position: sticky; top: 0; z-index: 10; }
+  .tab { flex: 1; padding: 12px; text-align: center; font-size: 14px; font-weight: 500; cursor: pointer; color: #888; border-bottom: 2.5px solid transparent; transition: all 0.15s; }
+  .tab.active { color: #0F6E56; border-bottom-color: #0F6E56; }
+  .section { display: none; padding: 1rem; }
+  .section.show { display: block; }
+  .search-wrap { position: relative; margin-bottom: 0.75rem; }
+  .search-wrap i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 18px; color: #aaa; pointer-events: none; }
+  #searchInput { width: 100%; padding: 13px 13px 13px 40px; font-size: 16px; border: 1.5px solid #ddd; border-radius: 12px; background: #fff; color: #111; -webkit-appearance: none; }
+  #searchInput:focus { outline: none; border-color: #0F6E56; box-shadow: 0 0 0 3px rgba(15,110,86,0.1); }
+  .results-list { border: 1px solid #e8e8e8; border-radius: 14px; overflow: hidden; background: #fff; margin-bottom: 1rem; }
+  .result-item { padding: 13px 16px; cursor: pointer; font-size: 15px; color: #111; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 12px; }
+  .result-item:last-child { border-bottom: none; }
+  .result-item:active { background: #f5f5f5; }
+  .result-avatar { width: 36px; height: 36px; border-radius: 50%; background: #E1F5EE; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: #0F6E56; flex-shrink: 0; }
+  .result-name { flex: 1; }
+  .result-chevron { color: #ccc; font-size: 16px; }
+  .empty-msg { padding: 1.5rem; text-align: center; color: #aaa; font-size: 14px; }
+  .hint { text-align: center; color: #bbb; font-size: 14px; padding: 2.5rem 1rem; }
+  .hint i { font-size: 40px; display: block; margin-bottom: 10px; color: #ddd; }
+  .contact-card { border: 1px solid #e8e8e8; border-radius: 16px; background: #fff; overflow: hidden; margin-bottom: 1rem; }
+  .card-top { background: #E1F5EE; padding: 1.25rem; display: flex; align-items: center; gap: 14px; }
+  .card-avatar { width: 58px; height: 58px; border-radius: 50%; background: #0F6E56; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 600; color: #fff; flex-shrink: 0; }
+  .card-name { font-size: 17px; font-weight: 600; color: #085041; }
+  .card-tag { font-size: 12px; color: #0F6E56; margin-top: 3px; }
+  .card-body { padding: 1rem 1.25rem; }
+  .phone-display { display: flex; align-items: center; gap: 12px; background: #f7f7f7; border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; }
+  .phone-display i { font-size: 22px; color: #0F6E56; }
+  .phone-number { font-size: 17px; font-weight: 600; color: #111; flex: 1; letter-spacing: 0.5px; }
+  .no-number { font-size: 14px; color: #aaa; font-style: italic; }
+  .action-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-action { padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; border: none; transition: all 0.15s; -webkit-appearance: none; }
+  .btn-call { background: #0F6E56; color: #fff; text-decoration: none; }
+  .btn-call:active { background: #085041; }
+  .btn-copy { background: #f0f0f0; color: #111; }
+  .btn-copy:active { background: #e0e0e0; }
+  .btn-copy.copied { background: #E1F5EE; color: #0F6E56; }
+
+  /* Admin */
+  .admin-login-wrap { text-align: center; padding: 2rem 1rem; }
+  .admin-login-wrap p { font-size: 14px; color: #888; margin-bottom: 1rem; }
+  .pin-input { width: 100%; max-width: 180px; padding: 14px; text-align: center; letter-spacing: 8px; font-size: 22px; border: 1.5px solid #ddd; border-radius: 12px; background: #fff; color: #111; -webkit-appearance: none; }
+  .pin-input:focus { outline: none; border-color: #0F6E56; }
+  .btn-unlock { background: #0F6E56; color: #fff; border: none; border-radius: 12px; padding: 13px 32px; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 12px; }
+  .pin-error { color: #c0392b; font-size: 13px; margin-top: 8px; min-height: 20px; }
+  .admin-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .admin-header span { font-size: 13px; color: #888; }
+  .btn-lock { background: none; border: 1px solid #e0e0e0; border-radius: 8px; padding: 6px 12px; font-size: 12px; color: #888; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+  .admin-search-wrap { position: relative; margin-bottom: 0.75rem; }
+  .admin-search-wrap i { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); font-size: 17px; color: #aaa; pointer-events: none; }
+  #adminSearch { width: 100%; padding: 12px 12px 12px 38px; font-size: 15px; border: 1.5px solid #ddd; border-radius: 12px; background: #fff; color: #111; -webkit-appearance: none; }
+  #adminSearch:focus { outline: none; border-color: #0F6E56; }
+  .admin-list { border: 1px solid #e8e8e8; border-radius: 14px; overflow: hidden; max-height: 55vh; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .admin-item { padding: 12px 14px; border-bottom: 1px solid #f0f0f0; display: flex; align-items: center; gap: 8px; }
+  .admin-item:last-child { border-bottom: none; }
+  .ai-name { font-size: 13px; font-weight: 500; color: #111; flex: 1.2; }
+  .ai-num { font-size: 12px; color: #888; flex: 1; }
+  .btn-edit { background: none; border: 1px solid #e0e0e0; border-radius: 8px; padding: 6px 10px; cursor: pointer; color: #555; font-size: 12px; display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  .btn-edit:active { background: #f5f5f5; }
+  .edit-box { background: #fff; border: 1px solid #e8e8e8; border-radius: 14px; padding: 1rem 1.25rem; margin-top: 0.75rem; }
+  .edit-box h3 { font-size: 14px; font-weight: 600; color: #111; margin-bottom: 10px; }
+  .edit-name-tag { font-size: 13px; color: #888; margin-bottom: 10px; padding: 9px 12px; background: #f7f7f7; border-radius: 8px; }
+  .field-label { font-size: 12px; color: #888; margin-bottom: 5px; }
+  .edit-input { width: 100%; padding: 12px; font-size: 15px; border: 1.5px solid #ddd; border-radius: 10px; background: #fff; color: #111; margin-bottom: 12px; -webkit-appearance: none; }
+  .edit-input:focus { outline: none; border-color: #0F6E56; }
+  .edit-actions { display: flex; gap: 8px; }
+  .btn-save { background: #0F6E56; color: #fff; border: none; border-radius: 10px; padding: 12px 20px; font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-cancel { background: #f0f0f0; color: #555; border: none; border-radius: 10px; padding: 12px 16px; font-size: 14px; cursor: pointer; }
+
+  .toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #0F6E56; color: #fff; padding: 12px 22px; border-radius: 24px; font-size: 14px; font-weight: 500; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9999; white-space: nowrap; box-shadow: 0 4px 16px rgba(0,0,0,0.15); }
+  .toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <div class="header">
+    <div class="header-logo"><i class="ti ti-users"></i></div>
+    <div class="title">Welcome to Dubai Friends Society<br>Contact Finder</div>
+    <div class="subtitle">Find and connect with DFS members</div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-finder" onclick="switchTab('finder')"><i class="ti ti-search" style="font-size:14px;margin-right:4px"></i>Finder</div>
+    <div class="tab" id="tab-admin" onclick="switchTab('admin')"><i class="ti ti-settings" style="font-size:14px;margin-right:4px"></i>Admin</div>
+  </div>
+
+  <!-- FINDER -->
+  <div class="section show" id="finder-section">
+    <div class="search-wrap">
+      <i class="ti ti-search"></i>
+      <input type="search" id="searchInput" placeholder="Type a name to search…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" oninput="onSearch()" />
+    </div>
+    <div id="resultsList"></div>
+    <div id="contactCard"></div>
+    <div class="hint" id="searchHint">
+      <i class="ti ti-address-book"></i>
+      Start typing to find a member
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div class="section" id="admin-section">
+    <div id="admin-login-view">
+      <div class="admin-login-wrap">
+        <i class="ti ti-lock" style="font-size:40px;color:#ddd;display:block;margin-bottom:14px"></i>
+        <p>Enter admin PIN to manage contacts</p>
+        <input type="password" inputmode="numeric" class="pin-input" id="pinInput" maxlength="6" placeholder="••••" oninput="this.value=this.value.replace(/\D/g,'')" onkeydown="if(event.key==='Enter')checkPin()" />
+        <div class="pin-error" id="pinError"></div>
+        <br>
+        <button class="btn-unlock" onclick="checkPin()">Unlock</button>
+      </div>
+    </div>
+    <div id="admin-panel-view" style="display:none">
+      <div class="admin-header">
+        <span>Edit member phone numbers</span>
+        <button class="btn-lock" onclick="lockAdmin()"><i class="ti ti-lock" style="font-size:12px"></i> Lock</button>
+      </div>
+      <div class="admin-search-wrap">
+        <i class="ti ti-search"></i>
+        <input type="search" id="adminSearch" placeholder="Filter members…" autocomplete="off" oninput="renderAdminList()" />
+      </div>
+      <div class="admin-list" id="adminList"></div>
+      <div id="editBox" style="display:none"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SEED = [{"name":"Abraham P A","phone":"971506341316"},{"name":"Babu Kurien","phone":"971506987076"},{"name":"Bigin Vincent","phone":"971554850691"},{"name":"Biji Punnoose","phone":"971506561532"},{"name":"Bigi Goerge Pazhamalil","phone":"971506786055"},{"name":"Bivin Vincent","phone":"971582223574"},{"name":"Bobin Vincent","phone":"971506372112"},{"name":"Daniel Oommen","phone":"971505285013"},{"name":"Dr.Vinu","phone":"971504505087"},{"name":"Joison Mathews","phone":"971561743512"},{"name":"Jason Mathews","phone":"971561743511"},{"name":"Jijo Jacob","phone":"971557047302"},{"name":"Jobby George","phone":"971563425262"},{"name":"Jobi John","phone":"971506763117"},{"name":"John K K","phone":"971505889192"},{"name":"Jose John","phone":"971506564377"},{"name":"Leo Thomas","phone":"971566828456"},{"name":"Manoj Daniel","phone":"971556562152"},{"name":"Mathews (Monichen) John","phone":"971506522075"},{"name":"P K Chacko","phone":"918111950111"},{"name":"Reji Mathew","phone":"971503414086"},{"name":"Philip Joseph (Roy)","phone":"971565456788"},{"name":"Shibu John","phone":"971506543925"},{"name":"Simon Oommen","phone":"971501501833"},{"name":"Manoj Rajan","phone":"971553344345"},{"name":"Sunil C Baby","phone":"971506588970"},{"name":"Boban Thomas","phone":"971502455180"},{"name":"Varghese Zachariah (Thomachen)","phone":"971505503933"},{"name":"Thomas Alexander","phone":"971569089091"},{"name":"Varghesekutty M Peter","phone":"971506196091"},{"name":"Vincent M O","phone":"971506351692"},{"name":"Anila Abraham","phone":"971505954625"},{"name":"Bessy Babu Kurien","phone":"971507857985"},{"name":"Shyni Bigin Vincent","phone":"919846508641"},{"name":"Lancy Biji","phone":"971503548265"},{"name":"Mercy Bigi","phone":"971506781456"},{"name":"Neha Bivin Vincent","phone":"971508953581"},{"name":"Amitha Bobin Vincent","phone":"971585209336"},{"name":"Jiji Daniel","phone":"971501720712"},{"name":"Nisha Vinu","phone":"971506872460"},{"name":"Helen Joison Mathews","phone":"971551202083"},{"name":"Jeny Jason Mathews","phone":"971555952500"},{"name":"Blessy Jijo","phone":"971555882413"},{"name":"Tijee Jobby","phone":"971506872140"},{"name":"Bindu Jobi","phone":"971508604070"},{"name":"Jiji John","phone":"971505952500"},{"name":"Suja Jose","phone":"971557544181"},{"name":"Neha Cherian","phone":"971567752888"},{"name":"Sheeja Manoj","phone":"971508548525"},{"name":"Susan Mathew","phone":"971506576305"},{"name":"Sissy Chacko","phone":"971504504102"},{"name":"Tessy Reji","phone":"971504200360"},{"name":"Premila Philip","phone":"971505751434"},{"name":"Sheeba Shibu","phone":"971507397692"},{"name":"Beena Simon","phone":"971504761086"},{"name":"Sreeja Manoj","phone":"971521517676"},{"name":"Cini Sunil","phone":"971503848970"},{"name":"Sunu Boban","phone":"971501132675"},{"name":"Mini Varghese","phone":"971506981886"},{"name":"Tina Thomas","phone":"971554558543"},{"name":"Angel Varghesekutty","phone":"971553467974"},{"name":"Susan Vincent","phone":"971566074384"},{"name":"Agnus Abraham","phone":"48572146664"},{"name":"Agna Jobi","phone":"919766672423"},{"name":"Akhil Daniel","phone":"971509353120"},{"name":"Allen Sunil","phone":"971562466627"},{"name":"Angela Abraham","phone":"971566660730"},{"name":"Aron Jobi","phone":"971509154893"},{"name":"Dr Vinay Babu","phone":"971504817985"},{"name":"Erin Sara Sunil","phone":"917306510030"},{"name":"Essahak(sam) Thomas","phone":"971565626781"},{"name":"Joel Alex Mathews","phone":"971561743513"},{"name":"Joshua Reji","phone":"971563612637"},{"name":"Lerene Biji","phone":"971562422457"},{"name":"Mabel Shibu John","phone":"971562750419"},{"name":"Merene Biji","phone":"917899519105"},{"name":"Meryl Mthew","phone":"971502831960"},{"name":"Mitul Daniel","phone":"971545589144"},{"name":"Neev Manoj","phone":"971526944384"},{"name":"Neha Daniel","phone":"971502769220"},{"name":"Noel Daniel","phone":"971568020426"},{"name":"Norwin Manoj","phone":"971521517517"},{"name":"Reshma Philip","phone":"971509550255"},{"name":"Shilpa Vinu","phone":"353852195381"},{"name":"Sruthi Elizabeth Vinu","phone":"447471674491"},{"name":"Tony Thomachen","phone":"971508142833"},{"name":"Jithin John","phone":"971555889192"},{"name":"Abel Mathew Sunil","phone":null},{"name":"Abram Vincent Oommen(Bivin)","phone":null},{"name":"Angela Joby","phone":null},{"name":"Aria Susan Joison","phone":null},{"name":"Ashely Jose","phone":null},{"name":"Ethan Thomas","phone":null},{"name":"Eva Bivin","phone":null},{"name":"Georgy Boban","phone":null},{"name":"Hanah Mariam Jacob(Jijo)","phone":null},{"name":"Hayah Elizabeth Jacob(Jijo)","phone":null},{"name":"Jiann Biji","phone":null},{"name":"Jithin John","phone":null},{"name":"Joel George","phone":null},{"name":"Jones Joe Mathew","phone":null},{"name":"Raquel Thankam Cherian (Bigin)","phone":null},{"name":"Vian Varghese Mangalath","phone":null},{"name":"Yohaan Oommen George(Bobin)","phone":null},{"name":"Yoseph Oommen George(Bobin)","phone":null},{"name":"Yoshua Oommen George(Bobin)","phone":null},{"name":"Yovel Abraham George(Bobin)","phone":null}];
+
+const ADMIN_PIN = "1234";
+const STORAGE_KEY = "dfs_contacts_v1";
+
+let contacts = [];
+
+function loadContacts() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    contacts = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(SEED));
+  } catch(e) {
+    contacts = JSON.parse(JSON.stringify(SEED));
+  }
+}
+
+function saveContacts() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(contacts)); } catch(e) {}
+}
+
+function initials(name) {
+  return name.split(' ').slice(0,2).map(w => w[0] || '').join('').toUpperCase();
+}
+
+function onSearch() {
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  document.getElementById('contactCard').innerHTML = '';
+  if (!q) {
+    document.getElementById('resultsList').innerHTML = '';
+    document.getElementById('searchHint').style.display = '';
+    return;
+  }
+  document.getElementById('searchHint').style.display = 'none';
+  const matches = contacts.map((c, i) => ({...c, i})).filter(c => c.name.toLowerCase().includes(q));
+  if (!matches.length) {
+    document.getElementById('resultsList').innerHTML = '<div class="results-list"><div class="empty-msg"><i class="ti ti-search-off" style="font-size:26px;display:block;margin-bottom:6px"></i>No members found</div></div>';
+    return;
+  }
+  let html = '<div class="results-list">';
+  matches.slice(0, 20).forEach(c => {
+    html += `<div class="result-item" onclick="selectContact(${c.i})">
+      <div class="result-avatar">${initials(c.name)}</div>
+      <span class="result-name">${c.name}</span>
+      <i class="ti ti-chevron-right result-chevron"></i>
+    </div>`;
+  });
+  if (matches.length > 20) html += `<div class="empty-msg" style="padding:10px;font-size:13px">+${matches.length - 20} more — keep typing</div>`;
+  html += '</div>';
+  document.getElementById('resultsList').innerHTML = html;
+}
+
+function selectContact(idx) {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('resultsList').innerHTML = '';
+  document.getElementById('searchHint').style.display = 'none';
+
+  const c = contacts[idx];
+  const phone = c.phone ? '+' + c.phone : null;
+  let html = `<div class="contact-card">
+    <div class="card-top">
+      <div class="card-avatar">${initials(c.name)}</div>
+      <div>
+        <div class="card-name">${c.name}</div>
+        <div class="card-tag">DFS Member</div>
+      </div>
+    </div>
+    <div class="card-body">`;
+  if (phone) {
+    html += `<div class="phone-display">
+        <i class="ti ti-phone"></i>
+        <span class="phone-number">${phone}</span>
+      </div>
+      <div class="action-row">
+        <a href="tel:${phone}" class="btn-action btn-call"><i class="ti ti-phone"></i> Call</a>
+        <button class="btn-action btn-copy" id="copyBtn" onclick="copyPhone('${phone}')"><i class="ti ti-copy"></i> Copy</button>
+      </div>`;
+  } else {
+    html += `<div class="phone-display">
+        <i class="ti ti-phone-off"></i>
+        <span class="no-number">Number not available</span>
+      </div>`;
+  }
+  html += '</div></div>';
+  document.getElementById('contactCard').innerHTML = html;
+  document.getElementById('contactCard').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function copyPhone(phone) {
+  navigator.clipboard.writeText(phone).then(() => {
+    const btn = document.getElementById('copyBtn');
+    if (btn) { btn.classList.add('copied'); btn.innerHTML = '<i class="ti ti-check"></i> Copied!'; }
+    setTimeout(() => { if (btn) { btn.classList.remove('copied'); btn.innerHTML = '<i class="ti ti-copy"></i> Copy'; } }, 2000);
+  }).catch(() => {
+    const el = document.createElement('textarea');
+    el.value = phone; el.style.position = 'fixed'; el.style.opacity = '0';
+    document.body.appendChild(el); el.select(); document.execCommand('copy');
+    document.body.removeChild(el);
+    showToast('Number copied!');
+  });
+}
+
+function switchTab(t) {
+  document.getElementById('finder-section').classList.toggle('show', t === 'finder');
+  document.getElementById('admin-section').classList.toggle('show', t === 'admin');
+  document.getElementById('tab-finder').classList.toggle('active', t === 'finder');
+  document.getElementById('tab-admin').classList.toggle('active', t === 'admin');
+}
+
+function checkPin() {
+  const pin = document.getElementById('pinInput').value;
+  if (pin === ADMIN_PIN) {
+    document.getElementById('admin-login-view').style.display = 'none';
+    document.getElementById('admin-panel-view').style.display = '';
+    renderAdminList();
+  } else {
+    document.getElementById('pinError').textContent = 'Incorrect PIN. Try again.';
+    document.getElementById('pinInput').value = '';
+    setTimeout(() => { document.getElementById('pinError').textContent = ''; }, 2000);
+  }
+}
+
+function lockAdmin() {
+  document.getElementById('admin-login-view').style.display = '';
+  document.getElementById('admin-panel-view').style.display = 'none';
+  document.getElementById('pinInput').value = '';
+  document.getElementById('editBox').style.display = 'none';
+}
+
+function renderAdminList() {
+  const q = (document.getElementById('adminSearch').value || '').toLowerCase();
+  const filtered = contacts.map((c, i) => ({...c, i})).filter(c => !q || c.name.toLowerCase().includes(q));
+  let html = '';
+  filtered.slice(0, 60).forEach(c => {
+    html += `<div class="admin-item">
+      <div class="ai-name">${c.name}</div>
+      <div class="ai-num">${c.phone ? '+' + c.phone : '—'}</div>
+      <button class="btn-edit" onclick="openEdit(${c.i})"><i class="ti ti-edit" style="font-size:12px"></i> Edit</button>
+    </div>`;
+  });
+  if (!filtered.length) html = '<div class="empty-msg">No members found</div>';
+  document.getElementById('adminList').innerHTML = html;
+}
+
+function openEdit(idx) {
+  const c = contacts[idx];
+  const box = document.getElementById('editBox');
+  box.style.display = '';
+  box.innerHTML = `<div class="edit-box">
+    <h3><i class="ti ti-edit" style="font-size:14px;margin-right:6px;vertical-align:-2px"></i>Edit contact</h3>
+    <div class="edit-name-tag"><i class="ti ti-user" style="font-size:13px;margin-right:5px;vertical-align:-1px"></i>${c.name}</div>
+    <div class="field-label">Phone number (digits only, with country code)</div>
+    <input class="edit-input" id="editPhone" type="tel" inputmode="numeric" value="${c.phone || ''}" placeholder="e.g. 971506341316" />
+    <div class="edit-actions">
+      <button class="btn-save" onclick="saveEdit(${idx})"><i class="ti ti-check" style="font-size:13px;margin-right:4px;vertical-align:-1px"></i>Save</button>
+      <button class="btn-cancel" onclick="document.getElementById('editBox').style.display='none'">Cancel</button>
+    </div>
+  </div>`;
+  setTimeout(() => document.getElementById('editPhone').focus(), 100);
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function saveEdit(idx) {
+  const val = document.getElementById('editPhone').value.replace(/\D/g, '');
+  contacts[idx].phone = val || null;
+  saveContacts();
+  document.getElementById('editBox').style.display = 'none';
+  renderAdminList();
+  showToast('Contact updated!');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+loadContacts();
+</script>
+</body>
+</html>
